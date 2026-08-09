@@ -140,3 +140,20 @@ real photos from their Instagram and drop them in `public/uploads/`**, then refe
 admin as `/uploads/name.jpg`. A demo showing *their* pieces lands very differently from one
 showing abstract shapes — and "Reset demo data" in Settings puts the sample floor back if you
 need it.
+
+---
+
+## Screenshots
+
+Captured from the running prototype; see `docs/screenshots/`.
+
+| | |
+|---|---|
+| `home.jpg` | Storefront — every listing labelled with its town |
+| `item.jpg` | Item page — "where it is right now", pickup vs shipping |
+| `checkout.jpg` | A cart spanning both shops: collect from each, or consolidate |
+| `dashboard.jpg` | Staff admin — "something just sold at the counter" first |
+| `picklist.jpg` | Printable pull sheet, grouped by store, ordered by booth |
+| `promo.jpg` | Caption composer — five angles, hashtags, tracked share link |
+| `sync.jpg` | Inventory sources, CSV import, conflict queue |
+| `phone.jpg` | The admin on a phone, for use standing in a booth |
