@@ -1,6 +1,7 @@
-data/*.db
-data/*.db-shm
-data/*.db-wal
+# SQLite databases are generated; never commit one.
+*.db
+*.db-shm
+*.db-wal
 node_modules
 public/uploads/*
 !public/uploads/.gitkeep
