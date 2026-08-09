@@ -1,0 +1,58 @@
+# Deployment for the sastx.net Docker host.
+#
+#   docker compose up -d --build
+#
+# Assumes a reverse proxy (Traefik / nginx / Caddy) terminates TLS in front.
+# The app reads X-Forwarded-Proto and X-Forwarded-Host so that share links,
+# QR codes and social captions come out as real https URLs rather than
+# http://localhost:3000 -- which matters, because staff paste those into
+# Instagram.
+
+services:
+  vintage-market:
+    build: .
+    image: potatoserver/vintage-market:demo
+    container_name: vintage-market
+    restart: unless-stopped
+
+    ports:
+      # Bound to loopback: the reverse proxy reaches it, the open internet
+      # does not. Drop the 127.0.0.1 prefix only to expose it directly.
+      - "127.0.0.1:3210:3000"
+
+    environment:
+      # Set this to the real public URL once DNS points at the box. Without it
+      # the app falls back to the forwarded headers, which is fine behind a
+      # correctly configured proxy but wrong if you curl it directly.
+      BASE_URL: "https://vintage.sastx.net"
+
+      # Change this before you show it to anyone. The login screen prints the
+      # PIN as a hint; set HIDE_PIN_HINT=1 to stop that once the client has it.
+      ADMIN_PIN: "1712"
+      HIDE_PIN_HINT: "0"
+
+      # Cookies get the Secure flag; only correct behind TLS.
+      FORCE_SECURE_COOKIES: "1"
+
+      TZ: "America/Chicago"
+
+    volumes:
+      # The SQLite database and its WAL files. Back this up and the whole
+      # demo state travels with it.
+      - vintage-data:/app/data
+      # Real product photos: drop JPEGs in here and reference them in the
+      # admin as /uploads/whatever.jpg
+      - ./public/uploads:/app/public/uploads
+
+    # SQLite + WAL wants a real filesystem, not tmpfs, so no read_only here.
+    security_opt:
+      - no-new-privileges:true
+
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  vintage-data:

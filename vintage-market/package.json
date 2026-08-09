@@ -1,0 +1,16 @@
+{
+  "name": "vintage-market-prototype",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Sales-site prototype for East End Vintage Market (Kerrville) and Vintage Comfort (Comfort, TX)",
+  "type": "module",
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "reset": "node -e \"import('./lib/seed.js').then(m=>console.log(m.seed({force:true})))\"",
+    "test": "node test/run.js"
+  }
+}
