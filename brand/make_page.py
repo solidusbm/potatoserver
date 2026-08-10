@@ -5,6 +5,7 @@ Run: python3 brand/build.py && python3 brand/make_page.py
 Out: brand/review.html
 """
 
+import base64
 import datetime
 import os
 
@@ -15,6 +16,11 @@ SRC = os.path.join(HERE, "sas")
 def s(name):
     with open(os.path.join(SRC, name)) as f:
         return f.read()
+
+
+def data_uri(path):
+    with open(os.path.join(HERE, path), "rb") as f:
+        return "data:image/png;base64," + base64.b64encode(f.read()).decode()
 
 
 CSS = """
@@ -77,6 +83,8 @@ h2{font-size:20px;margin:0;font-weight:700;letter-spacing:-.005em}
   display:flex;flex-direction:column}
 .opt.pick{border-color:var(--orange)}
 .opt-art{padding:26px 26px 8px}
+.opt-art img{display:block;width:100%;max-width:190px;margin:0 auto;height:auto}
+.opt-art.light{background:var(--cream)}
 .opt-art svg{display:block;width:100%;max-width:190px;margin:0 auto;height:auto}
 .opt-cap{padding:16px 22px 22px;display:flex;flex-direction:column;gap:6px}
 .tag{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;
@@ -130,65 +138,59 @@ def build_page():
     head = f"""<div class="titleblock">
   <div class="tb-main">
     <p class="eyebrow">Sufficiently Advanced Solutions &middot; sastx.net</p>
-    <h1>The connector,<br><em>rebuilt to spec</em></h1>
-    <p class="standfirst">The connector from your board, traced as real vector
-    geometry &mdash; wings, high contacts, J-hook and all. Nothing has been
-    &ldquo;corrected&rdquo; away. Every dimension is now a named constant you
-    can move, so this is a starting point to edit rather than a render to
-    accept or reject.</p>
+    <h1>The connector,<br><em>traced not redrawn</em></h1>
+    <p class="standfirst">Twice I tried to redraw this by eye and twice I got it
+    wrong. So this one is lifted off your board directly: the artwork is
+    upsampled, thresholded, and contour-fitted into vector outlines. The
+    shape is the original&rsquo;s, to the pixel it was drawn at.</p>
   </div>
   <div class="tb-meta">
     <div>SHEET<b>01 &mdash; SYMBOL</b></div>
     <div>PALETTE<b>000000 / FF7A00 / F5F5F5</b></div>
-    <div>TYPE<b>HELVETICA NEUE</b></div>
+    <div>SOURCE<b>OPTION 1 + OPTION 5</b></div>
     <div>DATE<b>{today}</b></div>
   </div>
 </div>"""
 
     p1 = plate(
-        "PLATE 01", "The symbol", "traced from your board",
-        f'<p class="prose">Same silhouette as the original, now drawn as a single '
-        f"closed outline instead of a stack of shapes. The labels below are the "
-        f"parts you can move independently.</p>"
+        "PLATE 01", "The symbol", "vectorised from the board artwork",
+        f'<p class="prose">What I had been drawing was a flat, front-on plug. '
+        f"The board&rsquo;s connector is nothing of the sort &mdash; it is a "
+        f"three-quarter view seen slightly from below, and the &ldquo;wings&rdquo; "
+        f"are the flared sides of a ribbed strain-relief boot. That is why "
+        f"redrawing it kept missing.</p>"
         f'<div class="frame">{s("spec-drawing.svg")}</div>'
-        f'<ul><li><strong>The wings stayed.</strong> They read as swept flares '
-        f"where the shell meets the boot &mdash; short and pointed rather than "
-        f"the long fins the render drifted into. <code>WING_OUT</code> sets how "
-        f"far they reach; <code>WING_Y</code> sets their height.</li>"
-        f"<li><strong>Contacts high on the face</strong>, as on your board. "
-        f"Eight of them at even pitch, driven by <code>PIN_W</code> and "
-        f"<code>PIN_GAP</code>.</li>"
-        f"<li><strong>The heavy J-hook.</strong> The cable falls away from the "
-        f"boot and curls back up &mdash; one <code>CABLE</code> path and a "
-        f"stroke width.</li>"
-        f"<li><strong>Ribs knock out rather than paint over.</strong> They are "
-        f"real holes in the shape, so the mark works in one colour on any "
-        f"ground.</li></ul>",
+        f'<ul><li><strong>Six contacts, not eight.</strong> That is what the '
+        f"board drew. A real plug has eight; say the word and it is a "
+        f"one-line change.</li>"
+        f"<li><strong>The boot is four ribbed bands</strong>, with the gaps "
+        f"between them knocked out rather than painted &mdash; so the mark "
+        f"works in one colour on any ground.</li>"
+        f"<li><strong>The head sits inside the boot collar</strong>, which is "
+        f"what gives the mark its shouldered silhouette.</li>"
+        f"<li><strong>The cable comes from the hexagon lockup.</strong> In the "
+        f"badge it runs off the edge of the cream circle and is lost against "
+        f"the black panel; the hexagon is the one panel where the whole hook "
+        f"is visible.</li></ul>",
     )
 
     p2 = plate(
-        "PLATE 02", "The wings, if you want them gone", "one flag, everything regenerates",
-        f'<p class="prose">You asked what the wings were, so here is the toggle '
-        f"rather than the decision. Left is your original. Right is the same "
-        f"connector with the shell running straight into the boot &mdash; that "
-        f"is closer to a literal RJ45, but it does lose some of the emblem "
-        f"quality the wings give it.</p>"
+        "PLATE 02", "Source next to trace", "same scale, same crop",
+        f'<p class="prose">Left is Option&nbsp;1 off your board. Right is the '
+        f"vector, at the same size. The trace carries the board&rsquo;s own "
+        f"proportions rather than my reading of them.</p>"
         f'<div class="pair">'
-        f'<div class="opt pick"><div class="opt-art">{s("mark-2color.svg")}</div>'
-        f'<div class="opt-cap"><span class="tag">Current &middot; as the original</span>'
-        f"<h3>With wings</h3><p>Reads more like a badge or an emblem. The flare "
-        f"gives the silhouette a waist, which helps it hold shape at a "
-        f"distance.</p></div></div>"
-        f'<div class="opt"><div class="opt-art">{s("mark-no-wings.svg")}</div>'
-        f'<div class="opt-cap"><span class="tag">Alternative</span>'
-        f"<h3>Without wings</h3><p>A plain shell into a tapered boot. Cleaner and "
-        f"more literal, and it holds up slightly better at very small "
-        f"sizes.</p></div></div>"
-        f"</div>"
-        f'<p class="prose">There is also a contacts-low variant '
-        f"(<code>mark-alt-pins-low.svg</code>) if you ever want it &mdash; on a "
-        f"real plug the contacts and the latch are on opposite faces. Your board "
-        f"put them high, so that is what is built.</p>",
+        f'<div class="opt"><div class="opt-art">'
+        f'<img src="{data_uri("ref/source-badge.png")}" alt="the connector as '
+        f'drawn on the original board"></div>'
+        f'<div class="opt-cap"><span class="tag">Source</span>'
+        f"<h3>Your board</h3><p>Option&nbsp;1, classic badge. About 70&nbsp;px "
+        f"across in the original file.</p></div></div>"
+        f'<div class="opt pick"><div class="opt-art light">{s("mark-2color.svg")}</div>'
+        f'<div class="opt-cap"><span class="tag">Trace</span>'
+        f"<h3>The vector</h3><p>Contours fitted at 8&times; upsample, so it is "
+        f"resolution-free from here on.</p></div></div>"
+        f"</div>",
     )
 
     p3 = plate(
@@ -251,8 +253,8 @@ def build_page():
         f"<tr><td>TYPEFACE</td><td>Helvetica Neue &mdash; Bold for the name, "
         f"Medium for SOLUTIONS and the tagline</td></tr>"
         f"<tr><td>SYMBOL BOX</td><td>240 &times; 240, mark centred</td></tr>"
-        f"<tr><td>CONTACTS</td><td>8 slots, 7.0 wide, 5.5 gap, high on the face</td></tr>"
-        f"<tr><td>WINGS</td><td>WING_OUT 11 &middot; WING_Y 129 &middot; BOOT_IN 14</td></tr>"
+        f"<tr><td>CONTACTS</td><td>6, as drawn on the board</td></tr>"
+        f"<tr><td>OUTLINE</td><td>19 rings, 389 points, traced at 8&times;</td></tr>"
         f"<tr><td>CLEAR SPACE</td><td>half the shell width on all sides</td></tr>"
         f"<tr><td>MIN SIZE</td><td>32&nbsp;px full mark &middot; 16&nbsp;px "
         f"head&nbsp;only</td></tr>"
@@ -267,19 +269,19 @@ def build_page():
         f"<tr><td>mark-mono-black<br>mark-mono-cream</td><td>single colour, "
         f"contacts knocked out &mdash; for embroidery, etching, vinyl</td></tr>"
         f"<tr><td>mark-reverse</td><td>for dark grounds</td></tr>"
-        f"<tr><td>mark-no-wings</td><td>the Plate&nbsp;02 alternative</td></tr>"
-        f"<tr><td>mark-alt-pins-low</td><td>contacts low on the face</td></tr>"
+        f"<tr><td>mark-head-only</td><td>plug without the cable</td></tr>"
         f"<tr><td>lockup-classic-badge<br>lockup-horizontal<br>"
         f"lockup-bell-system</td><td>full lockups</td></tr>"
         f"<tr><td>seal-circular</td><td>the seal</td></tr>"
         f"<tr><td>favicon<br>favicon-small</td><td>app and browser icons</td></tr>"
         f"<tr><td>png/</td><td>rasterised symbols and icons</td></tr>"
         f"</table></div>"
-        f'<p class="prose">The geometry lives in <strong>brand/build.py</strong>. '
-        f"Change the connector there and every lockup on this sheet regenerates "
-        f"from it &mdash; that is the point of building it this way rather than "
-        f"re-rolling images. The lockups keep live Helvetica&nbsp;Neue text, so "
-        f"convert it to outlines before sending anything to a printer.</p>",
+        f'<p class="prose">The outlines live in <strong>brand/traced_paths.py</strong>, '
+        f"regenerated by <strong>brand/trace_source.py</strong> from the board "
+        f"image. Every lockup on this sheet pulls those same paths, so the "
+        f"connector is defined once. The lockups keep live Helvetica&nbsp;Neue "
+        f"text &mdash; convert it to outlines before sending anything to a "
+        f"printer.</p>",
     )
 
     return (

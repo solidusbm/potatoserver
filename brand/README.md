@@ -19,33 +19,40 @@ python3 brand/make_page.py                               # review sheet
 
 ## The connector
 
-Traced from the original branding board, front-on:
+Not redrawn by eye &mdash; traced off the original branding board by
+`trace_source.py`, which upsamples the artwork 8&times;, thresholds it, and
+fits sub-pixel contours. The result lands in `traced_paths.py`, the single
+place the shape is defined.
 
-- tapered tab on top
-- broad shell with 8 orange contacts sitting **high** on the face
-- swept wings flaring where the shell meets the boot
-- two rib slots down the boot
-- heavy cable falling away and curling into a J-hook
+The board draws the connector as a three-quarter view seen slightly from
+below. What reads as "wings" is the flared collar of a ribbed strain-relief
+boot, with the plug head sitting inside it. It has six contacts, not the
+eight a real 8P8C plug has &mdash; that is what the source drew.
 
-The whole silhouette is one closed outline — stacked shapes overlap at the
-seams, and `fill-rule="evenodd"` turns an overlap into a hole.
+Two instances of the mark are needed:
 
-### Knobs
+- **Option 1, the classic badge** &mdash; solid dark on a cream field, so the
+  head, boot and collar come out as filled shapes with the contact slots and
+  rib gaps as real knockouts. Its cable runs off the cream circle and is lost
+  against the black panel.
+- **Option 5, the hexagon** &mdash; drawn cream on black, and the only panel
+  where the whole cable hook stays inside the frame.
 
-Everything is a named constant near the top of `build.py`:
+They are aligned on overall mark width and on where the cable meets the boot.
+Each panel of the board is a separate render, so the cable differs slightly
+between them; the hexagon's is the one that is complete.
 
-| Constant | Controls |
-| --- | --- |
-| `BODY_L` `BODY_R` `BODY_T` `BODY_B` | shell edges |
-| `WING_OUT` | how far each wing reaches past the shell |
-| `WING_Y` | height of the wing tips |
-| `BOOT_IN` | how far the boot sits inside the wing tips |
-| `PIN_W` `PIN_GAP` `PIN_N` | the contact grille |
-| `CABLE` `CABLE_W` | the hook path and its weight |
+To retrace from a different source image:
 
-And two flags on `mark()`: `wings=False` drops the wings; `alt=True` moves
-the contacts low on the face (where they sit on a real plug, since the
-contacts and the latch are on opposite faces).
+```sh
+SAS_BOARD=/path/to/board.png python3 brand/trace_source.py
+```
+
+### Structure
+
+`PLUG` carries the contact slots and rib gaps as holes, so filling `PLUG` and
+`CABLE` alone gives the one-colour mark, and dropping `PINS` on top gives the
+two-colour one. `mark(head_only=True)` drops the cable and re-centres.
 
 ## Files
 
@@ -54,13 +61,13 @@ contacts and the latch are on opposite faces).
 | `mark-2color.svg` | primary symbol |
 | `mark-mono-black.svg` / `mark-mono-cream.svg` | single colour, contacts knocked out — embroidery, etching, vinyl |
 | `mark-reverse.svg` | dark grounds |
-| `mark-no-wings.svg` | shell running straight into the boot |
-| `mark-alt-pins-low.svg` | contacts low on the face |
+| `mark-head-only.svg` | plug without the cable |
 | `lockup-classic-badge.svg` | roundel + stacked wordmark |
 | `lockup-horizontal.svg` | roundel, rule, wordmark |
 | `lockup-bell-system.svg` | cream Bell System colourway with SAS monogram |
 | `seal-circular.svg` | circular seal |
 | `spec-drawing.svg` | annotated symbol |
+| `../ref/source-badge.png` | the board crop the trace came from |
 | `favicon.svg` | app / browser icon, 32 px and up |
 | `favicon-small.svg` | plug head only, holds down to 16 px |
 | `png/` | rasterised symbols and icons |
