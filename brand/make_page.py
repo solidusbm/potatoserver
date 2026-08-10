@@ -138,11 +138,11 @@ def build_page():
     head = f"""<div class="titleblock">
   <div class="tb-main">
     <p class="eyebrow">Sufficiently Advanced Solutions &middot; sastx.net</p>
-    <h1>The connector,<br><em>traced not redrawn</em></h1>
-    <p class="standfirst">Twice I tried to redraw this by eye and twice I got it
-    wrong. So this one is lifted off your board directly: the artwork is
-    upsampled, thresholded, and contour-fitted into vector outlines. The
-    shape is the original&rsquo;s, to the pixel it was drawn at.</p>
+    <h1>Wings off,<br><em>cable running</em></h1>
+    <p class="standfirst">The traced plug with the flared collar clipped back to
+    the boot, eight contacts instead of six, and a cable with room to move.
+    Then the part worth arguing about: letting that cable keep going and
+    draw the ring itself.</p>
   </div>
   <div class="tb-meta">
     <div>SHEET<b>01 &mdash; SYMBOL</b></div>
@@ -153,29 +153,50 @@ def build_page():
 </div>"""
 
     p1 = plate(
-        "PLATE 01", "The symbol", "vectorised from the board artwork",
-        f'<p class="prose">What I had been drawing was a flat, front-on plug. '
-        f"The board&rsquo;s connector is nothing of the sort &mdash; it is a "
-        f"three-quarter view seen slightly from below, and the &ldquo;wings&rdquo; "
-        f"are the flared sides of a ribbed strain-relief boot. That is why "
-        f"redrawing it kept missing.</p>"
+        "PLATE 01", "The symbol", "four changes from the trace",
         f'<div class="frame">{s("spec-drawing.svg")}</div>'
-        f'<ul><li><strong>Six contacts, not eight.</strong> That is what the '
-        f"board drew. A real plug has eight; say the word and it is a "
-        f"one-line change.</li>"
-        f"<li><strong>The boot is four ribbed bands</strong>, with the gaps "
-        f"between them knocked out rather than painted &mdash; so the mark "
-        f"works in one colour on any ground.</li>"
-        f"<li><strong>The head sits inside the boot collar</strong>, which is "
-        f"what gives the mark its shouldered silhouette.</li>"
-        f"<li><strong>The cable comes from the hexagon lockup.</strong> In the "
-        f"badge it runs off the edge of the cream circle and is lost against "
-        f"the black panel; the hexagon is the one panel where the whole hook "
-        f"is visible.</li></ul>",
+        f'<ul><li><strong>Wings gone.</strong> The flared collar is clipped '
+        f"back to the width of the ribbed bands, so the head now sits on a "
+        f"plain boot. The board&rsquo;s own boot silhouette is kept.</li>"
+        f"<li><strong>Eight contacts.</strong> The traced slots were thrown "
+        f"away and regenerated across the same window, keeping the board's "
+        f"slot-to-gap ratio. The count is a parameter &mdash; six, eight, "
+        f"ten all work.</li>"
+        f"<li><strong>Longer cable.</strong> Authored as a stroke rather than "
+        f"traced, at the thickness measured off the original, so its length "
+        f"is a single number.</li>"
+        f"<li><strong>Still traced where it counts.</strong> The head and the "
+        f"ribbed boot are the board&rsquo;s own outlines, untouched.</li></ul>",
     )
 
     p2 = plate(
-        "PLATE 02", "Source next to trace", "same scale, same crop",
+        "PLATE 02", "The cable draws the ring", "the idea you asked to see",
+        f'<p class="prose">The cable leaves the boot, falls, and keeps going '
+        f"until it has drawn the circle the mark sits in. One stroke, one "
+        f"gesture &mdash; the enclosure is not a ring the plug was dropped "
+        f"into, it is the cable itself.</p>"
+        f'<div class="pair">'
+        f'<div class="opt pick"><div class="opt-art">{s("mark-cable-ring.svg")}</div>'
+        f'<div class="opt-cap"><span class="tag">Primary</span>'
+        f"<h3>Orange cable, cream plug</h3><p>The plug hangs at the top of the "
+        f"ring rather than floating inside it, which is what keeps the cable "
+        f"running forward the whole way.</p></div></div>"
+        f'<div class="opt"><div class="opt-art light">{s("mark-cable-ring-light.svg")}</div>'
+        f'<div class="opt-cap"><span class="tag">On light</span>'
+        f"<h3>Same mark, cream ground</h3><p>Black plug, orange cable. This is "
+        f"the one for letterhead and vehicle livery.</p></div></div>"
+        f"</div>"
+        f'<div class="frame">{s("lockup-cable-ring.svg")}</div>'
+        f'<p class="prose">The join is tangential, which is the whole trick. '
+        f"Going anticlockwise, a circle&rsquo;s tangent only points down-and-left "
+        f"in the upper-left quadrant &mdash; so that is where the cable meets "
+        f"it, already travelling the way the ring travels. Meet it anywhere "
+        f"else and the lead-in kinks or doubles back. The tail stops short of "
+        f"the join so it reads as a cable end, not a closed circle.</p>",
+    )
+
+    p3b = plate(
+        "PLATE 03", "Source next to trace", "same scale, same crop",
         f'<p class="prose">Left is Option&nbsp;1 off your board. Right is the '
         f"vector, at the same size. The trace carries the board&rsquo;s own "
         f"proportions rather than my reading of them.</p>"
@@ -253,8 +274,8 @@ def build_page():
         f"<tr><td>TYPEFACE</td><td>Helvetica Neue &mdash; Bold for the name, "
         f"Medium for SOLUTIONS and the tagline</td></tr>"
         f"<tr><td>SYMBOL BOX</td><td>240 &times; 240, mark centred</td></tr>"
-        f"<tr><td>CONTACTS</td><td>6, as drawn on the board</td></tr>"
-        f"<tr><td>OUTLINE</td><td>19 rings, 389 points, traced at 8&times;</td></tr>"
+        f"<tr><td>CONTACTS</td><td>8, evenly spaced across the traced window</td></tr>"
+        f"<tr><td>OUTLINE</td><td>8 rings traced at 8&times;, wings clipped</td></tr>"
         f"<tr><td>CLEAR SPACE</td><td>half the shell width on all sides</td></tr>"
         f"<tr><td>MIN SIZE</td><td>32&nbsp;px full mark &middot; 16&nbsp;px "
         f"head&nbsp;only</td></tr>"
@@ -270,6 +291,8 @@ def build_page():
         f"contacts knocked out &mdash; for embroidery, etching, vinyl</td></tr>"
         f"<tr><td>mark-reverse</td><td>for dark grounds</td></tr>"
         f"<tr><td>mark-head-only</td><td>plug without the cable</td></tr>"
+        f"<tr><td>mark-cable-ring<br>-light &middot; -mono</td><td>the cable drawing its own ring</td></tr>"
+        f"<tr><td>lockup-cable-ring</td><td>ring mark + wordmark</td></tr>"
         f"<tr><td>lockup-classic-badge<br>lockup-horizontal<br>"
         f"lockup-bell-system</td><td>full lockups</td></tr>"
         f"<tr><td>seal-circular</td><td>the seal</td></tr>"
@@ -287,7 +310,7 @@ def build_page():
     return (
         f"<title>SAS &mdash; connector spec sheet</title>"
         f"<style>{CSS}</style>"
-        f'<div class="sheet">{head}{p1}{p2}{p3}{p4}{p5}{p6}{p7}</div>'
+        f'<div class="sheet">{head}{p1}{p2}{p3b}{p3}{p4}{p5}{p6}{p7}</div>'
     )
 
 

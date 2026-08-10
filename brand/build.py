@@ -62,29 +62,161 @@ def trap(top_y, top_w, bot_y, bot_w, cx, r):
 # Filling PLUG + CABLE alone gives the one-colour mark; adding PINS on top
 # gives the two-colour one.
 # =========================================================================
-from traced_paths import PLUG, CABLE, PINS, PLUG_BOX, FULL_BOX  # noqa: E402
+from traced_paths import PLUG, PLUG_BOX, PIN_BOX, CABLE_START, CABLE_W  # noqa: E402
 
 CX = 120
+PIN_N = 8            # contacts. The board drew six; a real 8P8C plug has eight
+PLUG_H = 118         # how tall the plug stands in the 240 box
+PLUG_TOP = 16
 
 
-def _centre(box):
-    """Offset that centres a bounding box in the 240 box."""
-    x0, y0, x1, y1 = box
-    return 120 - (x0 + x1) / 2, 120 - (y0 + y1) / 2
+def _fit(height, top):
+    """Scale/offset that puts the traced plug at a given height and top edge."""
+    x0, y0, x1, y1 = PLUG_BOX
+    s = height / (y1 - y0)
+    return s, 120 - (x0 + x1) / 2 * s, top - y0 * s
 
 
-def mark(fill=BLACK, pin_fill=ORANGE, mono=False, head_only=False, **_):
-    """The connector as SVG fragment, drawn inside a 240x240 box.
+S, TX, TY = _fit(PLUG_H, PLUG_TOP)
+# where the cable leaves the boot, and how thick it is, in 240-box units
+CSX, CSY = CABLE_START[0] * S + TX, CABLE_START[1] * S + TY
+CW = CABLE_W * S
+PLUG_BOTTOM = PLUG_BOX[3] * S + TY
 
-    head_only=True drops the cable and re-centres on the plug alone -- the
-    only version that still reads at favicon sizes.
+
+def pins(n=PIN_N):
+    """Contact slots, in traced-plug coordinates.
+
+    Redistributed across the traced contact window, keeping the board's
+    slot-to-pitch ratio, so the count is a knob rather than a redraw.
     """
-    shape = PLUG if head_only else f"{PLUG} {CABLE}"
-    dx, dy = _centre(PLUG_BOX if head_only else FULL_BOX)
-    body = f'<path d="{shape}" fill="{fill}" fill-rule="evenodd"/>'
+    x0, y0, x1, y1 = PIN_BOX
+    pitch = (x1 - x0) / n
+    w = pitch * 0.56
+    return " ".join(
+        rrect(x0 + i * pitch + (pitch - w) / 2, y0, w, y1 - y0, min(w * 0.3, 1.6))
+        for i in range(n)
+    )
+
+
+def plug(fill=BLACK, pin_fill=ORANGE, mono=False, n=PIN_N, s=None, tx=None, ty=None):
+    """The plug head and ribbed boot. Contacts knock out of the shape."""
+    s = S if s is None else s
+    tx = TX if tx is None else tx
+    ty = TY if ty is None else ty
+    holes = pins(n)
+    out = f'<path d="{PLUG} {holes}" fill="{fill}" fill-rule="evenodd"/>'
     if not mono:
-        body += f'<path d="{PINS}" fill="{pin_fill}"/>'
-    return f'<g transform="translate({dx:.2f},{dy:.2f})">{body}</g>'
+        out += f'<path d="{holes}" fill="{pin_fill}"/>'
+    return f'<g transform="translate({tx:.3f},{ty:.3f}) scale({s:.5f})">{out}</g>'
+
+
+# ---------------------------------------------------------------- cables
+def _bez(segs, n=28):
+    """Sample cubic segments so a stroked path can be bounded."""
+    pts = []
+    for p0, p1, p2, p3 in segs:
+        for i in range(n + 1):
+            t = i / n
+            u = 1 - t
+            pts.append((
+                u**3 * p0[0] + 3*u*u*t * p1[0] + 3*u*t*t * p2[0] + t**3 * p3[0],
+                u**3 * p0[1] + 3*u*u*t * p1[1] + 3*u*t*t * p2[1] + t**3 * p3[1],
+            ))
+    return pts
+
+
+def _d(segs):
+    d = f"M{segs[0][0][0]:.2f},{segs[0][0][1]:.2f}"
+    for _, p1, p2, p3 in segs:
+        d += (f"C{p1[0]:.2f},{p1[1]:.2f} {p2[0]:.2f},{p2[1]:.2f} "
+              f"{p3[0]:.2f},{p3[1]:.2f}")
+    return d
+
+
+def cable_hook(sx=None, sy=None, length=1.0):
+    """The falling J. length scales how far it runs before curling."""
+    sx = CSX if sx is None else sx
+    sy = CSY if sy is None else sy
+    L = 46 * length
+    segs = [
+        ((sx, sy), (sx, sy + L * 0.62), (sx - 3, sy + L * 1.02), (sx - 24, sy + L * 1.16)),
+        ((sx - 24, sy + L * 1.16), (sx - 48, sy + L * 1.31), (sx - 70, sy + L * 1.12),
+         (sx - 68, sy + L * 0.82)),
+    ]
+    return segs
+
+
+def stroke(segs, fill, w=None, extra=""):
+    w = CW if w is None else w
+    return (f'<path d="{_d(segs)}{extra}" fill="none" stroke="{fill}" '
+            f'stroke-width="{w:.2f}" stroke-linecap="round"/>')
+
+
+def cable_ring(cx, cy, r, by, w, entry=206, gap=86, drop=0.55, ease=0.55,
+               tuck=0.42):
+    """The cable leaving the boot and becoming the enclosing circle.
+
+    The join has to be tangential or the lead-in bulges into an S. Travelling
+    anticlockwise, the circle's tangent points down-and-left only in the
+    upper-left quadrant, so the cable meets the ring there -- just above nine
+    o'clock -- already going the way the ring goes. From there it sweeps
+    anticlockwise nearly the whole way round, stopping `gap` degrees short so
+    the tail reads as a cable end and leaves the plug its own space at the top.
+    """
+    from math import cos, radians, sin
+    a = radians(entry)
+    ex, ey = cx + r * cos(a), cy + r * sin(a)
+    tx, ty = sin(a), -cos(a)                 # unit tangent, anticlockwise
+    sweep = 360 - gap
+    b = radians(entry - sweep)
+    tail = (cx + r * cos(b), cy + r * sin(b))
+    # start inside the boot so the round cap is hidden behind it rather than
+    # bulging out below
+    sy = by - w * tuck
+    lead_in = [((cx, sy),
+                (cx, sy + (ey - sy) * drop),
+                (ex - tx * r * ease, ey - ty * r * ease),
+                (ex, ey))]
+    large = 1 if sweep > 180 else 0
+    arc = f"A{r:.2f},{r:.2f} 0 {large} 0 {tail[0]:.2f},{tail[1]:.2f}"
+    return lead_in, arc
+
+
+def ring_mark(cx, cy, r, fill=BLACK, pin_fill=ORANGE, ring_fill=None,
+              mono=False, plug_h=0.74, plug_at=0.98, entry=206, gap=86):
+    """Plug hung at the top of a ring that its own cable draws.
+
+    The plug straddles the ring's top rather than floating inside it. That
+    keeps the boot well above where the cable meets the ring -- put the plug
+    lower and the cable has to double back up to reach the join.
+    """
+    ph = r * plug_h
+    top = cy - r * plug_at - ph / 2
+    s, tx, ty = _fit(ph, top)
+    tx += cx - 120                      # _fit centres on 120; move to cx
+    by = PLUG_BOX[3] * s + ty
+    segs, arc = cable_ring(cx, cy, r, by, CABLE_W * s, entry=entry, gap=gap)
+    out = stroke(segs, ring_fill or fill, w=CABLE_W * s, extra=arc)
+    out += plug(fill, pin_fill, mono, s=s, tx=tx, ty=ty)
+    return out
+
+
+def mark(fill=BLACK, pin_fill=ORANGE, mono=False, head_only=False,
+         length=1.4, **_):
+    """The connector inside a 240x240 box, re-centred to fill it."""
+    body = plug(fill, pin_fill, mono)
+    box = [PLUG_BOX[0] * S + TX, PLUG_TOP, PLUG_BOX[2] * S + TX, PLUG_BOTTOM]
+    if not head_only:
+        segs = cable_hook(length=length)
+        body += stroke(segs, fill)
+        for x, y in _bez(segs):
+            box[0] = min(box[0], x - CW / 2); box[1] = min(box[1], y - CW / 2)
+            box[2] = max(box[2], x + CW / 2); box[3] = max(box[3], y + CW / 2)
+    k = 200 / max(box[2] - box[0], box[3] - box[1])
+    dx = 120 - (box[0] + box[2]) / 2 * k
+    dy = 120 - (box[1] + box[3]) / 2 * k
+    return f'<g transform="translate({dx:.2f},{dy:.2f}) scale({k:.4f})">{body}</g>'
 
 
 def placed(x, y, scale, **kw):
@@ -158,6 +290,16 @@ def build():
     )
     made.append(write("mark-head-only.svg", svg(240, 240, mark(head_only=True))))
 
+    # --- the cable drawing its own ring -----------------------------------
+    RW, RH, RC = 400, 470, (200, 252, 150)
+    ring_kw = dict(plug_h=0.86, plug_at=1.02, entry=206, gap=86)
+    made.append(write("mark-cable-ring.svg", svg(RW, RH, ring_mark(
+        *RC, fill=CREAM, pin_fill=ORANGE, ring_fill=ORANGE, **ring_kw), BLACK)))
+    made.append(write("mark-cable-ring-light.svg", svg(RW, RH, ring_mark(
+        *RC, fill=BLACK, pin_fill=ORANGE, ring_fill=ORANGE, **ring_kw), CREAM)))
+    made.append(write("mark-cable-ring-mono.svg", svg(RW, RH, ring_mark(
+        *RC, fill=CREAM, ring_fill=CREAM, mono=True, **ring_kw), BLACK)))
+
     # --- enclosed roundel (the shared element in badge + lockups) ---------
     def roundel(cx, cy, r, ring=True, field=CREAM, shell=BLACK, ring_c=ORANGE):
         s = ""
@@ -177,6 +319,12 @@ def build():
     body = roundel(240, 230, 168)
     body += wordmark(500, 148, 840)
     made.append(write("lockup-classic-badge.svg", svg(W, H, body, BLACK)))
+
+    # --- 1b. cable-ring lockup -------------------------------------------
+    body = ring_mark(250, 250, 148, fill=CREAM, pin_fill=ORANGE,
+                     ring_fill=ORANGE, plug_h=0.86, plug_at=1.02)
+    body += wordmark(530, 148, 810)
+    made.append(write("lockup-cable-ring.svg", svg(W, H, body, BLACK)))
 
     # --- 2. horizontal lockup (roundel | rule | wordmark) -----------------
     body = roundel(210, 230, 150, field=None, ring=True, shell=CREAM)
@@ -233,17 +381,16 @@ def build():
         return box_x + gx * MSC, box_y + gy * MSC
 
     callouts = [
-        ((140, 40), "right", 112, "6 CONTACTS", "as drawn on the board, not 8"),
-        ((177, 132), "right", 312, "WINGS", "the flared sides of the boot"),
-        ((94, 68), "left", 176, "PLUG HEAD", "seen slightly from below"),
-        ((88, 122), "left", 290, "RIBBED BOOT", "four bands, gaps knocked out"),
-        ((92, 200), "left", 462, "CABLE", "from the hexagon lockup"),
+        ((163, 36), "right", 104, "8 CONTACTS", "count is a parameter now"),
+        ((170, 116), "right", 268, "RIBBED BOOT", "gaps knocked out, not painted"),
+        ((118, 62), "left", 160, "PLUG HEAD", "traced from the board"),
+        ((62, 188), "left", 432, "LONGER CABLE", "one length parameter"),
     ]
     body = f'<rect width="{SW}" height="{SH}" fill="{BLACK}"/>'
     body += placed(box_x, box_y, MSC, fill=CREAM, pin_fill=ORANGE)
     for (gx, gy), side, ly, title, sub in callouts:
         px, py = S(gx, gy)
-        lx = 640 if side == "right" else 250
+        lx = 690 if side == "right" else 180
         anchor = "start" if side == "right" else "end"
         ex = lx - 18 if side == "right" else lx + 18
         body += (

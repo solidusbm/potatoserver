@@ -32,7 +32,8 @@ SRC = os.environ.get(
 )
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "traced_paths.py")
 UP = 8
-TOL = 1.1  # polyline tolerance at 8x -> ~0.14px on the board
+TOL = 1.1           # polyline tolerance at 8x -> ~0.14px on the board
+DROP_WINGS = True   # clip the flared collar back to the boot
 
 
 def sample(box):
@@ -82,6 +83,33 @@ def badge_parts():
     # the cable is the component reaching lowest; everything else is the plug
     lowest = max(range(len(body)), key=lambda i: np.where(body[i])[0].max())
     cable = body.pop(lowest)
+
+    def span(m):
+        xs = np.where(m)[1]
+        return xs.max() - xs.min()
+
+    # The head is the topmost part; the collar is the widest. Filling the
+    # head's holes drops the traced contact slots -- they are regenerated
+    # parametrically instead, so the number of contacts is a knob.
+    head = min(range(len(body)), key=lambda i: np.where(body[i])[0].min())
+    body[head] = ndimage.binary_fill_holes(body[head])
+    collar = max(range(len(body)), key=lambda i: span(body[i]))
+
+    if DROP_WINGS:
+        # The collar does two jobs: it runs up either side of the head and it
+        # flares out into the wings. Keeping only the part below the head, and
+        # only as wide as the ribbed bands, leaves a plain boot behind them.
+        ribs = [m for i, m in enumerate(body) if i not in (head, collar)]
+        xs = np.concatenate([np.where(m)[1] for m in ribs])
+        lo, hi = int(xs.min()), int(xs.max())
+        head_bottom = int(np.where(body[head])[0].max())
+        clipped = body[collar].copy()
+        clipped[: head_bottom - 4, :] = False
+        clipped[:, :lo] = False
+        clipped[:, hi + 1:] = False
+        kept = components(clipped, 400)
+        body = [m for i, m in enumerate(body) if i != collar] + kept
+
     return body, pins, cable
 
 
@@ -127,6 +155,10 @@ def main():
         return (sel.min() + sel.max()) / 2.0, top
     tcx, tcy = top_centre(cable)
     acx, acy = top_centre(badge_cable)
+
+    # Ribbon thickness, not the width of a horizontal slice -- the cable
+    # curves, so any slice reads wide. The largest inscribed circle does not.
+    cable_w = 2 * ndimage.distance_transform_edt(badge_cable).max()
 
     def place_cable(pt):
         return np.column_stack([
@@ -178,7 +210,11 @@ def main():
         for name in ("plug", "cable", "pins"):
             f.write(f'{name.upper()} = "{to_path(groups[name])}"\n\n')
         f.write(f"PLUG_BOX = {box_of('plug')}\n")
-        f.write(f"FULL_BOX = {box_of('plug', 'cable')}\n\n")
+        f.write(f"FULL_BOX = {box_of('plug', 'cable')}\n")
+        f.write(f"PIN_BOX  = {box_of('pins')}\n")
+        f.write(f"# where the cable leaves the boot, and how thick it is\n")
+        f.write(f"CABLE_START = ({acx * k + ox:.2f}, {acy * k + oy:.2f})\n")
+        f.write(f"CABLE_W = {cable_w * k:.2f}\n\n")
         f.write(f"# rings: plug={len(groups['plug'])} "
                 f"cable={len(groups['cable'])} pins={len(groups['pins'])}\n")
     # keep the crop the trace came from, so the comparison in the review

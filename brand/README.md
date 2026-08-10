@@ -26,8 +26,19 @@ place the shape is defined.
 
 The board draws the connector as a three-quarter view seen slightly from
 below. What reads as "wings" is the flared collar of a ribbed strain-relief
-boot, with the plug head sitting inside it. It has six contacts, not the
-eight a real 8P8C plug has &mdash; that is what the source drew.
+boot, with the plug head sitting inside it.
+
+Three things are deliberately no longer the board's:
+
+- **The wings are clipped off.** `DROP_WINGS` in `trace_source.py` keeps only
+  the part of the collar below the head, and only as wide as the ribbed
+  bands, leaving a plain boot. Set it `False` to get the flares back.
+- **Eight contacts, not the board's six.** The traced slots are discarded and
+  regenerated across the same window at the same slot-to-pitch ratio, so
+  `PIN_N` in `build.py` sets the count.
+- **The cable is authored, not traced.** It is a stroke at the thickness
+  measured off the original, so `length` scales it and `cable_ring()` can
+  send it round a circle instead.
 
 Two instances of the mark are needed:
 
@@ -50,9 +61,20 @@ SAS_BOARD=/path/to/board.png python3 brand/trace_source.py
 
 ### Structure
 
-`PLUG` carries the contact slots and rib gaps as holes, so filling `PLUG` and
-`CABLE` alone gives the one-colour mark, and dropping `PINS` on top gives the
-two-colour one. `mark(head_only=True)` drops the cable and re-centres.
+`PLUG` carries the rib gaps as holes and takes the generated contact slots as
+further holes, so filling it alone gives the one-colour mark and dropping the
+same slots on top in orange gives the two-colour one.
+`mark(head_only=True)` drops the cable and re-centres.
+
+### The cable as the ring
+
+`ring_mark()` runs the cable straight on into the circle that encloses the
+mark. The join has to be tangential or the lead-in kinks: travelling
+anticlockwise, a circle's tangent only points down-and-left in the upper-left
+quadrant, so that is where the cable meets it. The plug hangs at the top of
+the ring rather than inside it &mdash; sit it lower and the cable has to
+double back up to reach the join. The arc stops `gap` degrees short so the
+tail reads as a cable end.
 
 ## Files
 
@@ -62,6 +84,8 @@ two-colour one. `mark(head_only=True)` drops the cable and re-centres.
 | `mark-mono-black.svg` / `mark-mono-cream.svg` | single colour, contacts knocked out — embroidery, etching, vinyl |
 | `mark-reverse.svg` | dark grounds |
 | `mark-head-only.svg` | plug without the cable |
+| `mark-cable-ring.svg` / `-light` / `-mono` | the cable drawing its own ring |
+| `lockup-cable-ring.svg` | ring mark + wordmark |
 | `lockup-classic-badge.svg` | roundel + stacked wordmark |
 | `lockup-horizontal.svg` | roundel, rule, wordmark |
 | `lockup-bell-system.svg` | cream Bell System colourway with SAS monogram |
