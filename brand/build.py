@@ -49,63 +49,97 @@ def trap(top_y, top_w, bot_y, bot_w, cx, r):
 # =========================================================================
 # THE CONNECTOR
 #
-# Drawn front-on, latch up, in a 240x240 box. Technically-literal RJ45:
-#   * plain rectangular shell, no decorative fins or "wings"
-#   * 8 contact slots, evenly spaced
-#   * locking tab centred on the shell's top face
-#   * ribbed strain-relief boot behind, cable exiting from it
-# Contacts sit LOW on the face because on a real plug the gold contacts and
-# the latch live on OPPOSITE faces of the shell. See alt_pins=True for the
-# common-but-wrong icon convention (latch and contacts both up).
+# Traced from the original branding board, front-on, in a 240x240 box:
+#   * small tapered tab on top
+#   * broad shell with 8 orange contacts sitting HIGH on the face
+#   * swept wings flanking the top of the boot
+#   * two rib slots down the boot
+#   * heavy cable falling away and curling into a J-hook to the left
+#
+# Every dimension below is a knob. The named blocks are meant to be edited:
+# WING_SPAN / WING_Y for the wings, PIN_* for the contact grille, CABLE for
+# the hook. mark(wings=False) drops the wings entirely.
 # =========================================================================
 CX = 120
-MARK_NUDGE = (3.5, -11.5)  # centres the drawn content in the 240 box
+MARK_NUDGE = (1, -7)  # centres the drawn content in the 240 box
 
-# Latch, shell and boot are ONE closed outline rather than three stacked
-# shapes. Stacking them meant the tab/shell and shell/boot seams overlapped,
-# and fill-rule="evenodd" turns an overlap into a hole.
-#   tab:   y 30-52, 40 wide at the tip flaring to 50 at the base
-#   shell: y 52-124, x 72-168
-#   boot:  y 124-162, 68 wide tapering to 50
-SHELL = (
-    "M80,52 H95 L99.5,36 Q100,30 106,30 H134 Q140,30 140.5,36 L145,52 H160 "
-    "A8,8 0 0 1 168,60 V116 A8,8 0 0 1 160,124 H154 "
-    "L145,156 Q145,162 139,162 H101 Q95,162 95,156 L86,124 "
-    "H80 A8,8 0 0 1 72,116 V60 A8,8 0 0 1 80,52 Z"
-)
+# ---- knobs ----------------------------------------------------------
+BODY_L, BODY_R = 66, 174     # shell sides
+BODY_T, BODY_B = 42, 122     # shell top and bottom
+WING_OUT = 11                # how far each wing reaches past the shell
+WING_Y = 129                 # height of the wing tips
+BOOT_IN = 14                 # how far the boot sits inside the wing tips
+# ---------------------------------------------------------------------
 
-PIN_W, PIN_GAP, PIN_N = 6.0, 4.6, 8
+
+def shell_path(wings=True):
+    """Tab, shell, wings and boot as ONE closed outline.
+
+    Stacked shapes would overlap at the seams, and fill-rule="evenodd" turns
+    an overlap into a hole -- so the whole silhouette is traced in one go.
+    The wings are the two pointed flares where the shell meets the boot.
+    """
+    wl, wr = BODY_L - WING_OUT, BODY_R + WING_OUT
+    bl, br = wl + BOOT_IN, wr - BOOT_IN
+    if wings:
+        right = (
+            f"V{WING_Y - 9} L{wr},{WING_Y - 1} Q{wr + 2},{WING_Y + 1} "
+            f"{wr - 1},{WING_Y + 3} L{br},{WING_Y + 7} L145,162 "
+        )
+        left = (
+            f"L{bl},{WING_Y + 7} L{wl + 1},{WING_Y + 3} "
+            f"Q{wl - 2},{WING_Y + 1} {wl},{WING_Y - 1} L{BODY_L},{WING_Y - 9} "
+        )
+    else:
+        right = f"V113 A9,9 0 0 1 {BODY_R - 9},{BODY_B} H162 L145,162 "
+        left = f"L78,{BODY_B} H{BODY_L + 9} A9,9 0 0 1 {BODY_L},113 "
+    return (
+        f"M75,{BODY_T} H99 L103,31 Q104,26 109,26 H131 Q136,26 137,31 "
+        f"L141,{BODY_T} H165 A9,9 0 0 1 {BODY_R},51 "
+        + right
+        + "Q144,168 138,168 H102 Q96,168 95,162 "
+        + left
+        + f"V51 A9,9 0 0 1 75,{BODY_T} Z"
+    )
+
+
+PIN_W, PIN_GAP, PIN_N = 7.0, 5.5, 8
 PIN_SPAN = PIN_N * PIN_W + (PIN_N - 1) * PIN_GAP
 PIN_X0 = CX - PIN_SPAN / 2
 
 
 def pins(alt=False):
-    y = 62 if alt else 78
+    """Contacts high on the face, as on the original board."""
+    y = 78 if alt else 54
     return " ".join(
-        rrect(PIN_X0 + i * (PIN_W + PIN_GAP), y, PIN_W, 36, 2) for i in range(PIN_N)
+        rrect(PIN_X0 + i * (PIN_W + PIN_GAP), y, PIN_W, 44, 2) for i in range(PIN_N)
     )
 
 
-# ribs sit high in the boot, clear of the cable's round cap (which reaches
-# up to y=151 and would otherwise fill them back in)
-RIBS = rrect(100, 130, 40, 5, 2.5) + " " + rrect(103, 141, 34, 5, 2.5)
+# ribs stop above the cable's round cap (which reaches up to y=156) so the
+# cap cannot fill them back in
+RIBS = rrect(96, 136, 48, 5, 2.5) + " " + rrect(100, 147, 40, 5, 2.5)
 
-# one open sweep: down out of the boot, then a clean bend to the left
-CABLE = "M120,164 C120,198 108,218 78,220"
-CABLE_W = 26
+# heavy cable, falling away then curling back up into a J-hook
+CABLE = "M120,170 C120,194 116,208 98,213 C80,218 66,210 66,195"
+CABLE_W = 28
 
 
-def mark(fill=BLACK, pin_fill=ORANGE, alt=False, mono=False, simple=False, head_only=False):
+def mark(
+    fill=BLACK, pin_fill=ORANGE, alt=False, mono=False, simple=False,
+    head_only=False, wings=True,
+):
     """The connector as SVG fragment, drawn inside a 240x240 box.
 
+    wings=False    drops the swept wings from the original.
     simple=True    drops the boot ribs, which silt up below ~32px.
     head_only=True drops the cable too and re-centres on the plug alone --
                    the only version that still reads at favicon sizes.
     """
     if head_only:
         simple = True
-    shell = SHELL + ("" if simple else f" {RIBS}")
-    nudge = (0, 24) if head_only else MARK_NUDGE
+    shell = shell_path(wings) + ("" if simple else f" {RIBS}")
+    nudge = (1, 23) if head_only else MARK_NUDGE
     cable = (
         ""
         if head_only
@@ -196,8 +230,9 @@ def build():
         write("mark-reverse.svg", svg(240, 240, mark(fill=CREAM, pin_fill=ORANGE)))
     )
     made.append(
-        write("mark-alt-pins-high.svg", svg(240, 240, mark(alt=True)))
+        write("mark-alt-pins-low.svg", svg(240, 240, mark(alt=True)))
     )
+    made.append(write("mark-no-wings.svg", svg(240, 240, mark(wings=False))))
 
     # --- enclosed roundel (the shared element in badge + lockups) ---------
     def roundel(cx, cy, r, ring=True, field=CREAM, shell=BLACK, ring_c=ORANGE, alt=False):
@@ -254,15 +289,14 @@ def build():
     cx, cy, r = 240, 230, 160
     body += f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="none" stroke="{BLACK}" stroke-width="9"/>'
     body += f'<circle cx="{cx}" cy="{cy}" r="{r - 15}" fill="none" stroke="{BLACK}" stroke-width="3"/>'
-    # head only: the bar and "SAS" need the room the cable would have taken,
-    # and a compact glyph is closer to how the Bell mark actually behaved
-    sc = (r * 1.82) / 240
+    # full connector, cable and all, as on the original board -- cropping to
+    # the head leaves the tapered boot reading as a downward arrow
+    sc = (r * 1.185) / 240
     body += placed(
-        cx - 120 * sc, cy - 45 - 120 * sc, sc,
-        fill=BLACK, pin_fill=ORANGE, head_only=True,
+        cx - 120 * sc, cy - 30 - 120 * sc, sc, fill=BLACK, pin_fill=ORANGE,
     )
-    body += f'<line x1="{cx - 118}" y1="{cy + 62}" x2="{cx + 118}" y2="{cy + 62}" stroke="{BLACK}" stroke-width="6"/>'
-    body += line(cx, cy + 124, "SAS", 58, 112, ORANGE, 700, "middle")
+    body += f'<line x1="{cx - 116}" y1="{cy + 70}" x2="{cx + 116}" y2="{cy + 70}" stroke="{BLACK}" stroke-width="6"/>'
+    body += line(cx, cy + 128, "SAS", 54, 106, ORANGE, 700, "middle")
     body += wordmark(500, 148, 840, dark_bg=False)
     made.append(write("lockup-bell-system.svg", svg(W, H, body, CREAM)))
 
@@ -278,17 +312,18 @@ def build():
         )
 
     callouts = [
-        ((128, 38), "right", 84, "LOCKING TAB", "centred on the top face"),
-        ((158, 96), "right", 212, "8 CONTACT SLOTS", "even pitch, knocked out in one-colour"),
-        ((150, 143), "right", 322, "STRAIN-RELIEF BOOT", "two ribs, steps down from the shell"),
-        ((72, 78), "left", 168, "PLAIN SHELL", "flat sides — no fins, no wings"),
-        ((96, 210), "left", 452, "CABLE", "one open sweep out of the boot"),
+        ((128, 34), "right", 84, "TAB", "tapered, seated on the shell"),
+        ((163, 78), "right", 180, "8 CONTACTS", "high on the face, as on the original"),
+        ((181, 129), "right", 292, "WINGS", "swept flares at the shell/boot join"),
+        ((66, 70), "left", 160, "SHELL", "four edge constants"),
+        ((104, 138), "left", 312, "BOOT RIBS", "knocked out in one-colour"),
+        ((92, 208), "left", 464, "CABLE", "falls away, curls into a J-hook"),
     ]
     body = f'<rect width="{SW}" height="{SH}" fill="{BLACK}"/>'
     body += placed(box_x, box_y, MSC, fill=CREAM, pin_fill=ORANGE)
     for (gx, gy), side, ly, title, sub in callouts:
         px, py = S(gx, gy)
-        lx = 640 if side == "right" else 300
+        lx = 640 if side == "right" else 250
         anchor = "start" if side == "right" else "end"
         ex = lx - 18 if side == "right" else lx + 18
         body += (

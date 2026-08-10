@@ -99,6 +99,7 @@ h2{font-size:20px;margin:0;font-weight:700;letter-spacing:-.005em}
 .sw{display:flex;flex-direction:column;gap:8px;font-family:var(--mono);
   font-size:11px;color:var(--muted);letter-spacing:.04em}
 .chip{width:76px;height:76px;border:1px solid #3A322A}
+code{font-family:var(--mono);font-size:.86em;color:var(--orange)}
 table{border-collapse:collapse;width:100%;font-size:14px}
 td{padding:9px 0;border-bottom:1px solid var(--edge);vertical-align:top}
 td:first-child{font-family:var(--mono);font-size:12px;color:var(--muted);
@@ -129,11 +130,12 @@ def build_page():
     head = f"""<div class="titleblock">
   <div class="tb-main">
     <p class="eyebrow">Sufficiently Advanced Solutions &middot; sastx.net</p>
-    <h1>The connector,<br><em>drawn properly</em></h1>
-    <p class="standfirst">Those little wings were a rendering artefact &mdash; the
-    image model padding out the sides of the plug because it did not know what
-    an RJ45 actually looks like. This is the same symbol rebuilt as real
-    vector geometry, from the connector outward.</p>
+    <h1>The connector,<br><em>rebuilt to spec</em></h1>
+    <p class="standfirst">The connector from your board, traced as real vector
+    geometry &mdash; wings, high contacts, J-hook and all. Nothing has been
+    &ldquo;corrected&rdquo; away. Every dimension is now a named constant you
+    can move, so this is a starting point to edit rather than a render to
+    accept or reject.</p>
   </div>
   <div class="tb-meta">
     <div>SHEET<b>01 &mdash; SYMBOL</b></div>
@@ -144,45 +146,49 @@ def build_page():
 </div>"""
 
     p1 = plate(
-        "PLATE 01", "The symbol", "one source of geometry, reused everywhere",
-        f'<p class="prose">Every feature below is a real part of an RJ45 plug. '
-        f"Nothing is decorative, which is the whole point &mdash; this has to be "
-        f"the Ethernet equivalent of the Bell handset: a shape a tech recognises "
-        f"instantly and a layperson still reads as &ldquo;network cable.&rdquo;</p>"
+        "PLATE 01", "The symbol", "traced from your board",
+        f'<p class="prose">Same silhouette as the original, now drawn as a single '
+        f"closed outline instead of a stack of shapes. The labels below are the "
+        f"parts you can move independently.</p>"
         f'<div class="frame">{s("spec-drawing.svg")}</div>'
-        f'<ul><li><strong>The wings are gone.</strong> The shell is a plain '
-        f"rectangle with flat sides.</li>"
-        f"<li><strong>Eight contacts, even pitch.</strong> Not a generic grille "
-        f"&mdash; eight, because that is what an 8P8C plug has.</li>"
-        f"<li><strong>The latch is a latch.</strong> A flared wedge on the top "
-        f"face, cut from the same outline as the shell rather than perched on "
-        f"top of it.</li>"
-        f"<li><strong>The boot is ribbed and steps down.</strong> Shell, then "
-        f"boot, then cable &mdash; wide, medium, narrow. That stepping is what "
-        f"makes the silhouette legible at a glance.</li>"
-        f"<li><strong>One cable sweep.</strong> A single open curve instead of a "
-        f"tight curl, so it stays clean when the mark is small.</li></ul>",
+        f'<ul><li><strong>The wings stayed.</strong> They read as swept flares '
+        f"where the shell meets the boot &mdash; short and pointed rather than "
+        f"the long fins the render drifted into. <code>WING_OUT</code> sets how "
+        f"far they reach; <code>WING_Y</code> sets their height.</li>"
+        f"<li><strong>Contacts high on the face</strong>, as on your board. "
+        f"Eight of them at even pitch, driven by <code>PIN_W</code> and "
+        f"<code>PIN_GAP</code>.</li>"
+        f"<li><strong>The heavy J-hook.</strong> The cable falls away from the "
+        f"boot and curls back up &mdash; one <code>CABLE</code> path and a "
+        f"stroke width.</li>"
+        f"<li><strong>Ribs knock out rather than paint over.</strong> They are "
+        f"real holes in the shape, so the mark works in one colour on any "
+        f"ground.</li></ul>",
     )
 
     p2 = plate(
-        "PLATE 02", "One decision for you", "affects every application",
-        f'<p class="prose">On a real plug the gold contacts and the latch sit on '
-        f"<strong>opposite</strong> faces of the shell. So with the latch drawn "
-        f"up top, the contacts belong low on the face. Almost every stock "
-        f"Ethernet icon gets this wrong and puts both at the top. Your customers "
-        f"are the people who would notice.</p>"
+        "PLATE 02", "The wings, if you want them gone", "one flag, everything regenerates",
+        f'<p class="prose">You asked what the wings were, so here is the toggle '
+        f"rather than the decision. Left is your original. Right is the same "
+        f"connector with the shell running straight into the boot &mdash; that "
+        f"is closer to a literal RJ45, but it does lose some of the emblem "
+        f"quality the wings give it.</p>"
         f'<div class="pair">'
         f'<div class="opt pick"><div class="opt-art">{s("mark-2color.svg")}</div>'
-        f'<div class="opt-cap"><span class="tag">Recommended &middot; correct</span>'
-        f"<h3>Contacts low</h3><p>Technically right, and the orange mass low on "
-        f"the face gives the mark a bit of weight instead of making it "
-        f"top-heavy.</p></div></div>"
-        f'<div class="opt"><div class="opt-art">{s("mark-alt-pins-high.svg")}</div>'
-        f'<div class="opt-cap"><span class="tag">Alternative &middot; conventional</span>'
-        f"<h3>Contacts high</h3><p>What most Ethernet icons do. Reads faster to a "
-        f"general audience, at the cost of being wrong to anyone who terminates "
-        f"cable for a living.</p></div></div>"
-        f"</div>",
+        f'<div class="opt-cap"><span class="tag">Current &middot; as the original</span>'
+        f"<h3>With wings</h3><p>Reads more like a badge or an emblem. The flare "
+        f"gives the silhouette a waist, which helps it hold shape at a "
+        f"distance.</p></div></div>"
+        f'<div class="opt"><div class="opt-art">{s("mark-no-wings.svg")}</div>'
+        f'<div class="opt-cap"><span class="tag">Alternative</span>'
+        f"<h3>Without wings</h3><p>A plain shell into a tapered boot. Cleaner and "
+        f"more literal, and it holds up slightly better at very small "
+        f"sizes.</p></div></div>"
+        f"</div>"
+        f'<p class="prose">There is also a contacts-low variant '
+        f"(<code>mark-alt-pins-low.svg</code>) if you ever want it &mdash; on a "
+        f"real plug the contacts and the latch are on opposite faces. Your board "
+        f"put them high, so that is what is built.</p>",
     )
 
     p3 = plate(
@@ -245,7 +251,8 @@ def build_page():
         f"<tr><td>TYPEFACE</td><td>Helvetica Neue &mdash; Bold for the name, "
         f"Medium for SOLUTIONS and the tagline</td></tr>"
         f"<tr><td>SYMBOL BOX</td><td>240 &times; 240, mark centred</td></tr>"
-        f"<tr><td>CONTACTS</td><td>8 slots, 6.0 wide, 4.6 gap</td></tr>"
+        f"<tr><td>CONTACTS</td><td>8 slots, 7.0 wide, 5.5 gap, high on the face</td></tr>"
+        f"<tr><td>WINGS</td><td>WING_OUT 11 &middot; WING_Y 129 &middot; BOOT_IN 14</td></tr>"
         f"<tr><td>CLEAR SPACE</td><td>half the shell width on all sides</td></tr>"
         f"<tr><td>MIN SIZE</td><td>32&nbsp;px full mark &middot; 16&nbsp;px "
         f"head&nbsp;only</td></tr>"
@@ -260,7 +267,8 @@ def build_page():
         f"<tr><td>mark-mono-black<br>mark-mono-cream</td><td>single colour, "
         f"contacts knocked out &mdash; for embroidery, etching, vinyl</td></tr>"
         f"<tr><td>mark-reverse</td><td>for dark grounds</td></tr>"
-        f"<tr><td>mark-alt-pins-high</td><td>the Plate&nbsp;02 alternative</td></tr>"
+        f"<tr><td>mark-no-wings</td><td>the Plate&nbsp;02 alternative</td></tr>"
+        f"<tr><td>mark-alt-pins-low</td><td>contacts low on the face</td></tr>"
         f"<tr><td>lockup-classic-badge<br>lockup-horizontal<br>"
         f"lockup-bell-system</td><td>full lockups</td></tr>"
         f"<tr><td>seal-circular</td><td>the seal</td></tr>"

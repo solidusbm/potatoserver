@@ -19,19 +19,33 @@ python3 brand/make_page.py                               # review sheet
 
 ## The connector
 
-Front-on, latch up. Drawn to be technically literal, because the audience is
-people who terminate cable for a living:
+Traced from the original branding board, front-on:
 
-- plain rectangular shell — no fins, no wings
-- 8 contact slots at even pitch
-- flared locking tab on the top face, cut from the same outline as the shell
-- ribbed strain-relief boot that steps down from the shell
-- one open cable sweep
+- tapered tab on top
+- broad shell with 8 orange contacts sitting **high** on the face
+- swept wings flaring where the shell meets the boot
+- two rib slots down the boot
+- heavy cable falling away and curling into a J-hook
 
-**Contacts sit low on the face.** On a real plug the contacts and the latch
-are on opposite faces, so with the latch up the contacts belong down. The
-common icon convention puts both at the top; `mark-alt-pins-high.svg` is that
-version if you would rather have the more familiar reading.
+The whole silhouette is one closed outline — stacked shapes overlap at the
+seams, and `fill-rule="evenodd"` turns an overlap into a hole.
+
+### Knobs
+
+Everything is a named constant near the top of `build.py`:
+
+| Constant | Controls |
+| --- | --- |
+| `BODY_L` `BODY_R` `BODY_T` `BODY_B` | shell edges |
+| `WING_OUT` | how far each wing reaches past the shell |
+| `WING_Y` | height of the wing tips |
+| `BOOT_IN` | how far the boot sits inside the wing tips |
+| `PIN_W` `PIN_GAP` `PIN_N` | the contact grille |
+| `CABLE` `CABLE_W` | the hook path and its weight |
+
+And two flags on `mark()`: `wings=False` drops the wings; `alt=True` moves
+the contacts low on the face (where they sit on a real plug, since the
+contacts and the latch are on opposite faces).
 
 ## Files
 
@@ -40,7 +54,8 @@ version if you would rather have the more familiar reading.
 | `mark-2color.svg` | primary symbol |
 | `mark-mono-black.svg` / `mark-mono-cream.svg` | single colour, contacts knocked out — embroidery, etching, vinyl |
 | `mark-reverse.svg` | dark grounds |
-| `mark-alt-pins-high.svg` | contacts-high alternative |
+| `mark-no-wings.svg` | shell running straight into the boot |
+| `mark-alt-pins-low.svg` | contacts low on the face |
 | `lockup-classic-badge.svg` | roundel + stacked wordmark |
 | `lockup-horizontal.svg` | roundel, rule, wordmark |
 | `lockup-bell-system.svg` | cream Bell System colourway with SAS monogram |
